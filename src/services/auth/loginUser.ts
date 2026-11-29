@@ -35,7 +35,20 @@ export const loginUser = async (_currentState: any, formData: any): Promise<any>
             }
         });
 
-        const result = await res.json();
+        const responseText = await res.text();
+        let result: any;
+        try {
+            result = responseText ? JSON.parse(responseText) : {};
+        } catch {
+            const message = res.status === 429
+                ? "Too many login attempts, please try again later."
+                : `Login service returned an unexpected response (${res.status}).`;
+            throw new Error(message);
+        }
+
+        if (!res.ok || !result?.success) {
+            throw new Error(result?.message || "Login failed. Please check your credentials and try again.");
+        }
 
         const setCookieHeaders = res.headers.getSetCookie();
 

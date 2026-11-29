@@ -13,10 +13,10 @@ const linksByRole: Record<UserRole, DashboardLink[]> = {
     ],
     DOCTOR: [
         { title: "Dashboard", href: "/doctor/dashboard", icon: "LayoutDashboard" },
-        { title: "My Patients", href: "/doctor/dashboard#queue", icon: "Users" },
+        { title: "My Patients", href: "/doctor/dashboard/patients", icon: "Users" },
         { title: "Appointments", href: "/doctor/dashboard/appointments", icon: "CalendarDays" },
-        { title: "Telehealth", href: "/doctor/dashboard#telehealth", icon: "Video" },
-        { title: "E-Prescriptions", href: "/doctor/dashboard#prescriptions", icon: "FileText" },
+        { title: "Telehealth", href: "/doctor/dashboard/telehealth", icon: "Video" },
+        { title: "E-Prescriptions", href: "/doctor/dashboard/prescriptions", icon: "FileText" },
         { title: "Schedule", href: "/doctor/dashboard/my-schedules", icon: "Clock" },
     ],
     ADMIN: [
