@@ -96,7 +96,7 @@ export const loginUser = async (_currentState: any, formData: any): Promise<any>
         await setCookie("needPasswordChange", result.data?.needPasswordChange ? "true" : "false", {
             secure: process.env.NODE_ENV === "production",
             httpOnly: true,
-            maxAge: 90 * 24 * 60 * 60,
+            maxAge: 60 * 60,
             path: "/",
             sameSite: "lax",
         });

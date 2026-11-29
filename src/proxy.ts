@@ -75,7 +75,7 @@ export async function proxy(request: NextRequest) {
       await setCookie("needPasswordChange", passwordChangeCookie, {
         secure: process.env.NODE_ENV === "production",
         httpOnly: true,
-        maxAge: 90 * 24 * 60 * 60,
+        maxAge: 60 * 60,
         path: "/",
         sameSite: "lax",
       });
