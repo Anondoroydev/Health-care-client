@@ -34,10 +34,10 @@ export function AppointmentBarChart({ data }: AppointmentBarChartProps) {
     // Get computed colors from CSS variables
     if (typeof window === "undefined") {
       return {
-        primary: "#3b82f6",
-        muted: "#9ca3af",
-        border: "#e5e7eb",
-        accent: "#f3f4f6",
+        primary: "#10b981",
+        muted: "#64748b",
+        border: "#e2e8f0",
+        accent: "#ecfdf5",
       };
     }
 

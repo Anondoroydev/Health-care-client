@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PH Health Care
 
-## Getting Started
+Next.js frontend for the PH Health Care API.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20.9 or newer
+- The PH Health Care API running and reachable by the frontend server
+- Matching reset-password signing secret in the frontend and API environments
+
+## Local development
 
 ```bash
+npm ci
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The local API default is `http://localhost:5000/api/v1`. Set `BACKEND_API_URL` in `.env.local` if the API runs elsewhere. The app appends `/api/v1` when the configured URL contains only the origin.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Production configuration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set these environment variables in the frontend hosting platform before building:
 
-## Learn More
+| Variable | Required | Description |
+| --- | --- | --- |
+| `BACKEND_API_URL` | Yes | Reachable API base URL, for example `https://api.example.com/api/v1`. Keep this server-side; do not add the `NEXT_PUBLIC_` prefix. |
+| `RESET_PASS_TOKEN` | For password reset | Must match the API's `RESET_PASS_TOKEN` exactly so reset links can be verified. |
 
-To learn more about Next.js, take a look at the following resources:
+The old `NEXT_PUBLIC_BASE_API_URL` setting remains supported for existing deployments. `BACKEND_API_URL` takes precedence. API requests fail with a clear configuration error when neither URL is configured, rather than silently calling localhost.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The API deployment also needs `FRONTEND_URL` set to the public frontend origin for Stripe success and cancel redirects. Serve both applications over HTTPS in production so the authentication cookies remain secure.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Build and run
 
-## Deploy on Vercel
+```bash
+npm run build
+npm run start
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm run lint` runs ESLint.

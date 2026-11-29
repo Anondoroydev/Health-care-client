@@ -1,87 +1,87 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, FileText, Heart, TrendingUp } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getMyProfile } from "@/services/auth/auth.service";
+import { Activity, Download, FileText, HeartPulse } from "lucide-react";
 
-// Dynamic SSR - authenticated page
 export const dynamic = "force-dynamic";
 
-export default function HealthRecordsPage() {
+const HealthRecordsPage = async () => {
+  const response = await getMyProfile();
+  const patient = response?.success ? response.data : null;
+  const healthData = patient?.patientHealthData;
+  const reports = Array.isArray(patient?.medicalReport) ? patient.medicalReport : [];
+
   return (
-    <div className="container mx-auto px-4 py-8 space-y-6">
-      {/* Header */}
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Health Records</h1>
-        <p className="text-muted-foreground">
-          View and manage your medical history and health data
-        </p>
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm font-medium text-emerald-700">Patient records</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">Health records</h1>
+        <p className="mt-2 text-sm text-slate-500">Health details and reports saved to your patient profile.</p>
       </div>
 
-      {/* Coming Soon Notice */}
-      <Card className="border-primary/20 bg-linear-to-br from-primary/5 to-primary/10">
-        <CardContent className="p-6">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <Activity className="h-8 w-8 text-primary" />
+      <section className="grid gap-5 lg:grid-cols-3" aria-label="Patient health profile">
+        <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div><CardTitle className="text-base text-slate-900">Health profile</CardTitle><CardDescription className="mt-1">Details provided to your care team</CardDescription></div>
+            <HeartPulse className="h-5 w-5 text-emerald-600" />
+          </CardHeader>
+          <CardContent>
+            {healthData ? (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {[
+                  ["Blood group", healthData.bloodGroup?.replaceAll("_", " ")],
+                  ["Date of birth", healthData.dateOfBirth ? new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(healthData.dateOfBirth)) : null],
+                  ["Gender", healthData.gender?.toLowerCase()],
+                  ["Height", healthData.height],
+                  ["Weight", healthData.weight],
+                  ["Allergy history", healthData.hasAllergies === undefined ? null : healthData.hasAllergies ? "Reported" : "None reported"],
+                  ["Diabetes history", healthData.hasDiabetes === undefined ? null : healthData.hasDiabetes ? "Reported" : "None reported"],
+                  ["Past surgeries", healthData.hasPastSurgeries === undefined ? null : healthData.hasPastSurgeries ? "Reported" : "None reported"],
+                  ["Smoking status", healthData.smokingStatus === undefined ? null : healthData.smokingStatus ? "Current" : "Never reported"],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-slate-50 p-4">
+                    <p className="text-xs font-medium text-slate-500">{label}</p>
+                    <p className="mt-1 capitalize font-semibold text-slate-900">{value || "Not recorded"}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">
+                Health information has not been added to your profile yet. Only details you provide are shown here.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
+          <CardHeader><CardTitle className="text-base text-slate-900">Record status</CardTitle><CardDescription>Your currently stored information</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between rounded-xl border border-slate-100 p-4"><span className="flex items-center gap-2 text-sm text-slate-600"><Activity className="h-4 w-4 text-emerald-600" />Health profile</span><Badge className={healthData ? "border-0 bg-emerald-50 text-emerald-700 hover:bg-emerald-50" : "border-0 bg-amber-50 text-amber-700 hover:bg-amber-50"}>{healthData ? "Available" : "Not added"}</Badge></div>
+            <div className="flex items-center justify-between rounded-xl border border-slate-100 p-4"><span className="flex items-center gap-2 text-sm text-slate-600"><FileText className="h-4 w-4 text-emerald-600" />Medical reports</span><Badge className="border-0 bg-slate-100 text-slate-700 hover:bg-slate-100">{reports.length}</Badge></div>
+            <Button asChild variant="outline" className="w-full border-slate-200"><a href="/my-profile">Edit profile</a></Button>
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
+        <CardHeader><CardTitle className="text-base text-slate-900">Medical reports</CardTitle><CardDescription>Reports attached to your patient record</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {reports.length ? reports.map((report: { id: string; reportName: string; reportLink: string; createdAt: string }) => (
+            <div key={report.id} className="flex flex-col gap-3 rounded-xl border border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="rounded-xl bg-rose-50 p-2.5 text-rose-700"><FileText className="h-5 w-5" /></span>
+                <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{report.reportName}</p><p className="mt-1 text-xs text-slate-500">Added {new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(report.createdAt))}</p></div>
+              </div>
+              <Button asChild variant="outline" className="w-full shrink-0 border-slate-200 sm:w-auto"><a href={report.reportLink} target="_blank" rel="noreferrer"><Download className="mr-2 h-4 w-4" />Open report</a></Button>
             </div>
-            <div>
-              <h3 className="text-xl font-semibold mb-1">
-                Health Records Feature Coming Soon
-              </h3>
-              <p className="text-muted-foreground">
-                We&apos;re working on bringing you comprehensive health record
-                management. Stay tuned for updates!
-              </p>
-            </div>
-          </div>
+          )) : (
+            <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No medical reports have been attached to your account yet.</p>
+          )}
         </CardContent>
       </Card>
-
-      {/* Upcoming Features */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-blue-600" />
-              Medical Reports
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Store and access all your lab reports, imaging results, and
-              medical documents in one place.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Heart className="h-5 w-5 text-red-600" />
-              Vital Signs
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Track your blood pressure, heart rate, temperature, and other
-              vital signs over time.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-green-600" />
-              Health Trends
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Visualize your health data with charts and graphs to monitor your
-              progress and trends.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
-}
+};
+
+export default HealthRecordsPage;

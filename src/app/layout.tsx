@@ -17,8 +17,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PH-Health-Care",
-  description: "A healthcare application built with Next.js",
+  title: {
+    default: "PH Health Care | Care from trusted professionals",
+    template: "%s | PH Health Care",
+  },
+  description:
+    "Find healthcare professionals, book appointments, and manage your care with PH Health Care.",
 };
 
 export default function RootLayout({

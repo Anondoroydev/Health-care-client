@@ -1,4 +1,4 @@
-export type UserRole = "ADMIN" | "DOCTOR" | "PATIENT";
+export type UserRole = "SUPER_ADMIN" | "ADMIN" | "DOCTOR" | "PATIENT";
 
 // exact : ["/my-profile", "settings"]
 //   patterns: [/^\/dashboard/, /^\/patient/], // Routes starting with /dashboard/* /patient/*
@@ -58,7 +58,7 @@ export const getRouteOwner = (pathname: string): "ADMIN" | "DOCTOR" | "PATIENT" 
 }
 
 export const getDefaultDashboardRoute = (role: UserRole): string => {
-    if (role === "ADMIN") {
+    if (role === "SUPER_ADMIN" || role === "ADMIN") {
         return "/admin/dashboard";
     }
     if (role === "DOCTOR") {
@@ -77,7 +77,7 @@ export const isValidRedirectForRole = (redirectPath: string, role: UserRole): bo
         return true;
     }
 
-    if (routeOwner === role) {
+    if (routeOwner === role || (routeOwner === "ADMIN" && role === "SUPER_ADMIN")) {
         return true;
     }
 

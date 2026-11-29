@@ -1,6 +1,6 @@
 "use server";
 
-import { verifyAccessToken } from "@/lib/jwtHanlders";
+import { inspectAccessToken } from "@/lib/jwtHanlders";
 import { serverFetch } from "@/lib/server-fetch";
 import { zodValidator } from "@/lib/zodValidator";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/zod/auth.validation";
@@ -11,6 +11,21 @@ import { changePasswordSchema } from './../../zod/auth.validation';
 import { deleteCookie, getCookie, setCookie } from "./tokenHandlers";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+export async function getMyProfile() {
+    try {
+        const response = await serverFetch.get("/user/me", {
+            next: { tags: ["user-profile"], revalidate: 0 },
+        });
+        return await response.json();
+    } catch (error: any) {
+        return {
+            success: false,
+            message: process.env.NODE_ENV === "development" ? error.message : "Could not load your profile",
+            data: null,
+        };
+    }
+}
+
 export async function updateMyProfile(formData: FormData) {
     try {
         // Create a new FormData with the data property
@@ -161,7 +176,7 @@ export async function getNewAccessToken() {
 
         // Case 2 : Access Token exist- and need to verify
         if (accessToken) {
-            const verifiedToken = await verifyAccessToken(accessToken);
+            const verifiedToken = await inspectAccessToken(accessToken);
 
             if (verifiedToken.success) {
                 return {
@@ -222,20 +237,20 @@ export async function getNewAccessToken() {
 
         await deleteCookie("accessToken");
         await setCookie("accessToken", accessTokenObject.accessToken, {
-            secure: true,
+            secure: process.env.NODE_ENV === "production",
             httpOnly: true,
-            maxAge: parseInt(accessTokenObject['Max-Age']) || 1000 * 60 * 60,
+            maxAge: parseInt(accessTokenObject['Max-Age']) || 60 * 60,
             path: accessTokenObject.Path || "/",
-            sameSite: accessTokenObject['SameSite'] || "none",
+            sameSite: "lax",
         });
 
         await deleteCookie("refreshToken");
         await setCookie("refreshToken", refreshTokenObject.refreshToken, {
-            secure: true,
+            secure: process.env.NODE_ENV === "production",
             httpOnly: true,
-            maxAge: parseInt(refreshTokenObject['Max-Age']) || 1000 * 60 * 60 * 24 * 90,
+            maxAge: parseInt(refreshTokenObject['Max-Age']) || 90 * 24 * 60 * 60,
             path: refreshTokenObject.Path || "/",
-            sameSite: refreshTokenObject['SameSite'] || "none",
+            sameSite: "lax",
         });
 
         if (!result.success) {

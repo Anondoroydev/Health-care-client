@@ -37,11 +37,11 @@ export function AppointmentPieChart({
     // Get computed colors from CSS variables and use primary/destructive for better theme alignment
     if (typeof window === "undefined") {
       return {
-        scheduled: "#f97316", // Orange - pending
-        inprogress: "#14b8a6", // Teal - active
-        completed: "#0ea5e9", // Sky blue - success
-        canceled: "#eab308", // Yellow - warning
-        primary: "#3b82f6", // Blue - default
+        scheduled: "#f59e0b",
+        inprogress: "#34d399",
+        completed: "#10b981",
+        canceled: "#fb7185",
+        primary: "#f59e0b",
       };
     }
 
@@ -50,15 +50,15 @@ export function AppointmentPieChart({
 
     return {
       scheduled:
-        styles.getPropertyValue("--chart-5").trim() || "oklch(0.77 0.19 70)", // Orange variant
+        styles.getPropertyValue("--chart-5").trim() || "#f59e0b",
       inprogress:
-        styles.getPropertyValue("--chart-2").trim() || "oklch(0.6 0.12 185)", // Teal
+        styles.getPropertyValue("--chart-2").trim() || "#34d399",
       completed:
-        styles.getPropertyValue("--primary").trim() || "oklch(0.55 0.2 250)", // Primary blue
+        styles.getPropertyValue("--primary").trim() || "#10b981",
       canceled:
-        styles.getPropertyValue("--chart-4").trim() || "oklch(0.83 0.19 84)", // Lime/yellow
+        styles.getPropertyValue("--destructive").trim() || "#fb7185",
       primary:
-        styles.getPropertyValue("--chart-1").trim() || "oklch(0.65 0.22 40)", // Orange
+        styles.getPropertyValue("--chart-5").trim() || "#f59e0b",
     };
   }, []);
 

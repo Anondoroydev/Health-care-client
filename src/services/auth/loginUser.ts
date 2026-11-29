@@ -6,7 +6,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { zodValidator } from "@/lib/zodValidator";
 import { loginValidationZodSchema } from "@/zod/auth.validation";
 import { parse } from "cookie";
-import jwt, { JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import { redirect } from "next/navigation";
 import { setCookie } from "./tokenHandlers";
 
@@ -64,28 +64,30 @@ export const loginUser = async (_currentState: any, formData: any): Promise<any>
 
 
         await setCookie("accessToken", accessTokenObject.accessToken, {
-            secure: true,
+            secure: process.env.NODE_ENV === "production",
             httpOnly: true,
-            maxAge: parseInt(accessTokenObject['Max-Age']) || 1000 * 60 * 60,
+            maxAge: parseInt(accessTokenObject['Max-Age']) || 60 * 60,
             path: accessTokenObject.Path || "/",
-            sameSite: accessTokenObject['SameSite'] || "none",
+            sameSite: "lax",
         });
 
         await setCookie("refreshToken", refreshTokenObject.refreshToken, {
-            secure: true,
+            secure: process.env.NODE_ENV === "production",
             httpOnly: true,
-            maxAge: parseInt(refreshTokenObject['Max-Age']) || 1000 * 60 * 60 * 24 * 90,
+            maxAge: parseInt(refreshTokenObject['Max-Age']) || 90 * 24 * 60 * 60,
             path: refreshTokenObject.Path || "/",
-            sameSite: refreshTokenObject['SameSite'] || "none",
+            sameSite: "lax",
         });
-        const verifiedToken: JwtPayload | string = jwt.verify(accessTokenObject.accessToken, process.env.JWT_SECRET as string);
-
-        if (typeof verifiedToken === "string") {
+        // The API owns the JWT signing secret. Decode the role only to choose a
+        // post-login destination; authenticated API requests still verify the token.
+        const decodedToken = jwt.decode(accessTokenObject.accessToken);
+        if (!decodedToken || typeof decodedToken === "string") {
             throw new Error("Invalid token");
-
         }
-
-        const userRole: UserRole = verifiedToken.role;
+        const userRole = decodedToken.role as UserRole;
+        if (!["SUPER_ADMIN", "ADMIN", "DOCTOR", "PATIENT"].includes(userRole)) {
+            throw new Error("Invalid token role");
+        }
 
         if (!result.success) {
             throw new Error(result.message || "Login failed");

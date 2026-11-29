@@ -3,17 +3,22 @@
 
 import jwt from "jsonwebtoken";
 
-export const verifyAccessToken = async (token: string) => {
+export const inspectAccessToken = async (token: string) => {
     try {
-        const verifiedAccessToken = jwt.verify(
-            token,
-            process.env.JWT_SECRET!
-        ) as jwt.JwtPayload;
+        // Signature verification happens on the API. Here we only check whether
+        // the token can be decoded and is not expired before attempting refresh.
+        const decodedAccessToken = jwt.decode(token);
+        if (!decodedAccessToken || typeof decodedAccessToken === "string") {
+            throw new Error("Invalid token");
+        }
+        if (decodedAccessToken.exp && decodedAccessToken.exp <= Math.floor(Date.now() / 1000)) {
+            throw new Error("Token expired");
+        }
 
         return {
             success: true,
-            message: "Token is valid",
-            payload: verifiedAccessToken,
+            message: "Token is not expired",
+            payload: decodedAccessToken,
         };
     } catch (error: any) {
         return {

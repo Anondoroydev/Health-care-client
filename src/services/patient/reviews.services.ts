@@ -7,7 +7,9 @@ import { revalidateTag } from "next/cache";
 
 export async function getReviews(queryString?: string) {
     try {
-        const url = queryString ? `/review?${queryString}` : "/review";
+        const searchParams = new URLSearchParams(queryString?.replace(/^\?/, ""));
+        const query = searchParams.toString();
+        const url = query ? `/review?${query}` : "/review";
 
         const response = await serverFetch.get(url, {
             next: {
@@ -18,11 +20,7 @@ export async function getReviews(queryString?: string) {
         const result = await response.json();
 
 
-        return {
-            success: true,
-            data: result.data,
-            meta: result.meta,
-        };
+        return result;
     } catch (error: any) {
         console.error("Get reviews error:", error);
         return {

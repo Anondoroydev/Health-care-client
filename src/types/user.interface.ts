@@ -4,6 +4,7 @@ import { IDoctor } from "./doctor.interface";
 import { IPatient } from "./patient.interface";
 
 export interface UserInfo {
+    isAuthenticated?: boolean;
     id: string;
     name: string;
     email: string;

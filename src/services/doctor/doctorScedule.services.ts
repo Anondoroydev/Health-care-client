@@ -5,18 +5,18 @@ import { revalidateTag } from "next/cache";
 
 export async function getDoctorOwnSchedules(queryString?: string) {
     try {
-        // const response = await serverFetch.get(`/doctor-schedule/my-schedule${queryString ? `?${queryString}` : ""}`);
-        const response = await serverFetch.get(`/doctor-schedule${queryString ? `?${queryString}` : ""}`, {
+        const response = await serverFetch.get(`/doctor-schedule/my-schedule${queryString ? `?${queryString}` : ""}`, {
             next: {
                 tags: ["my-schedules", "doctor-schedules-list"],
                 revalidate: 180, // 3 minutes
             }
         });
         const result = await response.json();
+        const payload = result.data;
         return {
             success: result.success,
-            data: Array.isArray(result.data) ? result.data : [],
-            meta: result.meta,
+            data: Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [],
+            meta: result.meta || payload?.meta,
         };
     } catch (error: any) {
         console.log(error);

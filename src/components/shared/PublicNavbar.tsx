@@ -8,15 +8,13 @@ import NavbarAuthButtons from "./NavbarAuthButtons";
 
 const PublicNavbar = async () => {
   const navItems = [
-    { href: "/consultation", label: "Consultation" },
-    { href: "/health-plans", label: "Health Plans" },
-    { href: "/medicine", label: "Medicine" },
-    { href: "/diagnostics", label: "Diagnostics" },
-    { href: "/ngos", label: "NGOs" },
+    { href: "/", label: "Home" },
+    { href: "/consultation", label: "Find a Doctor" },
   ];
 
   const accessToken = await getCookie("accessToken");
-  const userInfo = accessToken ? await getUserInfo() : null;
+  const fetchedUserInfo = accessToken ? await getUserInfo() : null;
+  const userInfo = fetchedUserInfo?.isAuthenticated ? fetchedUserInfo : null;
   const dashboardRoute = userInfo
     ? getDefaultDashboardRoute(userInfo.role)
     : "/";
@@ -44,7 +42,7 @@ const PublicNavbar = async () => {
         <div className="hidden md:flex items-center space-x-2">
           <AISearchDialog />
           <NavbarAuthButtons
-            initialHasToken={!!accessToken}
+            initialHasToken={!!userInfo}
             initialUserInfo={userInfo}
             initialDashboardRoute={dashboardRoute}
           />
@@ -53,7 +51,7 @@ const PublicNavbar = async () => {
         {/* Mobile Menu */}
         <MobileMenu
           navItems={navItems}
-          hasAccessToken={!!accessToken}
+          hasAccessToken={!!userInfo}
           userInfo={userInfo}
           dashboardRoute={dashboardRoute}
         />

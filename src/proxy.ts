@@ -35,16 +35,25 @@ export async function proxy(request: NextRequest) {
     const accessToken = await getCookie("accessToken") || null;
 
     let userRole: UserRole | null = null;
+    let currentUserInfo: Awaited<ReturnType<typeof getUserInfo>> | null = null;
     if (accessToken) {
-        const verifiedToken: JwtPayload | string = jwt.verify(accessToken, process.env.JWT_SECRET as string);
+        // The API owns the JWT signing key. It confirms this token through /auth/me;
+        // the decoded role below is only a fast structural check.
+        const decodedToken: JwtPayload | string | null = jwt.decode(accessToken);
 
-        if (typeof verifiedToken === "string") {
+        if (!decodedToken || typeof decodedToken === "string" || !["SUPER_ADMIN", "ADMIN", "DOCTOR", "PATIENT"].includes(decodedToken.role)) {
             await deleteCookie("accessToken");
             await deleteCookie("refreshToken");
             return NextResponse.redirect(new URL('/login', request.url));
         }
 
-        userRole = verifiedToken.role;
+        currentUserInfo = await getUserInfo();
+        if (!currentUserInfo.isAuthenticated) {
+            await deleteCookie("accessToken");
+            await deleteCookie("refreshToken");
+            return NextResponse.redirect(new URL('/login', request.url));
+        }
+        userRole = currentUserInfo.role;
     }
 
     const routerOwner = getRouteOwner(pathname);
@@ -69,8 +78,8 @@ export async function proxy(request: NextRequest) {
 
         // Case 1: User has needPasswordChange (newly created admin/doctor)
         if (accessToken) {
-            const userInfo = await getUserInfo();
-            if (userInfo.needPasswordChange) {
+            const userInfo = currentUserInfo;
+            if (userInfo?.needPasswordChange) {
                 return NextResponse.next();
             }
 
@@ -127,8 +136,8 @@ export async function proxy(request: NextRequest) {
     // Rule 4 : User need password change
 
     if (accessToken) {
-        const userInfo = await getUserInfo();
-        if (userInfo.needPasswordChange) {
+        const userInfo = currentUserInfo;
+        if (userInfo?.needPasswordChange) {
             if (pathname !== "/reset-password") {
                 const resetPasswordUrl = new URL("/reset-password", request.url);
                 resetPasswordUrl.searchParams.set("redirect", pathname);
@@ -149,7 +158,7 @@ export async function proxy(request: NextRequest) {
 
     // Rule 6 : User is trying to access role based protected route
     if (routerOwner === "ADMIN" || routerOwner === "DOCTOR" || routerOwner === "PATIENT") {
-        if (userRole !== routerOwner) {
+        if (userRole !== routerOwner && !(routerOwner === "ADMIN" && userRole === "SUPER_ADMIN")) {
             return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole as UserRole), request.url))
         }
     }
