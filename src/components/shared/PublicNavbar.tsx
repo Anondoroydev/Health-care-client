@@ -1,63 +1,19 @@
 import { getDefaultDashboardRoute } from "@/lib/auth-utils";
+import NovaCareNavbar from "@/components/shared/NovaCareNavbar";
 import { getUserInfo } from "@/services/auth/getUserInfo";
 import { getCookie } from "@/services/auth/tokenHandlers";
-import Link from "next/link";
-import AISearchDialog from "./AISSearchDialog";
-import MobileMenu from "./MobileMenu";
-import NavbarAuthButtons from "./NavbarAuthButtons";
+import type { UserInfo } from "@/types/user.interface";
 
-const PublicNavbar = async () => {
-  const navItems = [
-    { href: "/", label: "Home" },
-    { href: "/consultation", label: "Find a Doctor" },
-  ];
-
+export default async function PublicNavbar() {
   const accessToken = await getCookie("accessToken");
-  const fetchedUserInfo = accessToken ? await getUserInfo() : null;
-  const userInfo = fetchedUserInfo?.isAuthenticated ? fetchedUserInfo : null;
-  const dashboardRoute = userInfo
-    ? getDefaultDashboardRoute(userInfo.role)
-    : "/";
+  const fetchedUser = accessToken ? await getUserInfo() : null;
+  const userInfo = (fetchedUser?.isAuthenticated ? fetchedUser : null) as UserInfo | null;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur  dark:bg-background/95">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link href="/" className="flex items-center space-x-2">
-          <span className="text-xl font-bold text-primary">PH Doc</span>
-        </Link>
-
-        <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
-          {navItems.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              prefetch={true}
-              className="text-foreground hover:text-primary transition-colors"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="hidden md:flex items-center space-x-2">
-          <AISearchDialog />
-          <NavbarAuthButtons
-            initialHasToken={!!userInfo}
-            initialUserInfo={userInfo}
-            initialDashboardRoute={dashboardRoute}
-          />
-        </div>
-
-        {/* Mobile Menu */}
-        <MobileMenu
-          navItems={navItems}
-          hasAccessToken={!!userInfo}
-          userInfo={userInfo}
-          dashboardRoute={dashboardRoute}
-        />
-      </div>
-    </header>
+    <NovaCareNavbar
+      isAuthenticated={Boolean(userInfo)}
+      userInfo={userInfo}
+      dashboardRoute={userInfo ? getDefaultDashboardRoute(userInfo.role) : "/login"}
+    />
   );
-};
-
-export default PublicNavbar;
+}

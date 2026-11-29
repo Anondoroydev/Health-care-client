@@ -1,29 +1,29 @@
-import { Hero } from "@/components/modules/Home/Hero";
-import Specialities from "@/components/modules/Home/Specialties";
-import Steps from "@/components/modules/Home/Steps";
-import Testimonials from "@/components/modules/Home/Testimonials";
-import TopRatedDoctors from "@/components/modules/Home/TopRatedDoctors";
-import Head from "next/head";
+import NovaCareHome from "@/components/modules/Home/NovaCareHome";
+import { getDoctors } from "@/services/admin/doctorManagement";
+import { getSpecialities } from "@/services/admin/specialitiesManagement";
+import { ISpecialty } from "@/types/specialities.interface";
+import type { Metadata } from "next";
 
-export default function Home() {
-  return (
-    <>
-      <Head>
-        <title>AI-Powered Healthcare - Find Your Perfect Doctor</title>
-        <meta
-          name="description"
-          content="Discover top-rated doctors tailored to your needs with our AI-powered healthcare platform. Get personalized recommendations and book appointments effortlessly."
-        />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
-      <main>
-        <Hero />
-        <Specialities />
-        <TopRatedDoctors />
-        <Steps />
-        <Testimonials />
-      </main>
-    </>
-  );
+export const metadata: Metadata = {
+  title: "NovaCare Health | Your Health, Our Priority",
+  description: "Find trusted healthcare specialists and book an appointment with NovaCare Health.",
+};
+
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const [specialtyResult, doctorResult] = await Promise.all([
+    getSpecialities(),
+    getDoctors("limit=1&sortBy=createdAt&sortOrder=desc"),
+  ]);
+
+  const specialties = (specialtyResult?.success && Array.isArray(specialtyResult.data)
+    ? specialtyResult.data
+    : []) as ISpecialty[];
+  const availableDoctorCount = Number(doctorResult?.meta?.total);
+  const doctorCount = doctorResult?.success && Number.isFinite(availableDoctorCount)
+    ? availableDoctorCount
+    : null;
+
+  return <NovaCareHome specialties={specialties} doctorCount={doctorCount} />;
 }

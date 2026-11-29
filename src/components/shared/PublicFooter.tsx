@@ -1,46 +1,38 @@
-import Link from 'next/link';
+import { HeartPulse, MapPin } from "lucide-react";
+import Link from "next/link";
 
-function PublicFooter() {
+export default function PublicFooter() {
   return (
-    <footer className="border-t bg-background">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          <div>
-            <h3 className="font-bold mb-2">PH Doc</h3>
-            <p className="text-sm text-muted-foreground">Your health is our priority. We are here to provide the best medical services.</p>
-          </div>
-          <div>
-            <h3 className="font-semibold mb-2">Quick Links</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">Home</Link></li>
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">About Us</Link></li>
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">Services</Link></li>
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">Contact</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="font-semibold mb-2">Support</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">FAQ</Link></li>
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">Help Center</Link></li>
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">Terms of Service</Link></li>
-              <li><Link href="#" className="text-muted-foreground hover:text-foreground">Privacy Policy</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="font-semibold mb-2">Contact Us</h3>
-            <p className="text-sm text-muted-foreground">
-              123 Medical Lane<br />
-              Health City, HC 12345<br />
-              contact@phdoc.com
-            </p>
-          </div>
+    <footer id="contact" className="scroll-mt-24 border-t border-white/10 bg-[#112A2E] text-white">
+      <div className="mx-auto grid max-w-[1320px] gap-8 px-4 py-9 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div>
+          <Link href="/" className="inline-flex items-center gap-2 text-base font-bold"><HeartPulse className="h-5 w-5 text-emerald-400" />NovaCare <span className="font-medium text-slate-300">Health</span></Link>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-slate-300">Your health, our priority. Find trusted doctors and care that fits your life.</p>
         </div>
-        <div className="mt-8 border-t pt-4 text-center text-sm text-muted-foreground">
-          &copy; {new Date().getFullYear()} PH Doc. All Rights Reserved.
+        <div>
+          <h2 className="text-sm font-semibold">Explore</h2>
+          <nav className="mt-3 flex flex-col gap-2 text-sm text-slate-300">
+            <Link href="/#specialists" className="hover:text-white">Specialists</Link>
+            <Link href="/#services" className="hover:text-white">Services</Link>
+            <Link href="/#telehealth" className="hover:text-white">Telehealth</Link>
+          </nav>
         </div>
+        <div>
+          <h2 className="text-sm font-semibold">Quick links</h2>
+          <nav className="mt-3 flex flex-col gap-2 text-sm text-slate-300">
+            <Link href="/login" className="hover:text-white">Login</Link>
+            <Link href="/consultation" className="hover:text-white">Book an appointment</Link>
+            <Link href="/#about" className="hover:text-white">About NovaCare</Link>
+          </nav>
+        </div>
+        <address className="not-italic">
+          <h2 className="text-sm font-semibold">Contact</h2>
+          <div className="mt-3 flex flex-col gap-2 text-sm text-slate-300">
+            <span className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />Clinic contact details are not configured yet.</span>
+          </div>
+        </address>
       </div>
+      <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-slate-400">© {new Date().getFullYear()} NovaCare Health. All rights reserved.</div>
     </footer>
   );
 }
-export default PublicFooter;
