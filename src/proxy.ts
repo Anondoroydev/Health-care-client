@@ -1,182 +1,141 @@
-import jwt, { JwtPayload } from 'jsonwebtoken';
-import type { NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
-import { getDefaultDashboardRoute, getRouteOwner, isAuthRoute, UserRole } from './lib/auth-utils';
-import { verifyResetPasswordToken } from './lib/jwtHanlders';
-import { getNewAccessToken } from './services/auth/auth.service';
-import { getUserInfo } from './services/auth/getUserInfo';
-import { deleteCookie, getCookie } from './services/auth/tokenHandlers';
+import jwt, { JwtPayload } from "jsonwebtoken";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { getDefaultDashboardRoute, getRouteOwner, isAuthRoute, UserRole } from "./lib/auth-utils";
+import { verifyResetPasswordToken } from "./lib/jwtHanlders";
+import { getNewAccessToken } from "./services/auth/auth.service";
+import { getUserInfo } from "./services/auth/getUserInfo";
+import { deleteCookie, getCookie, setCookie } from "./services/auth/tokenHandlers";
 
+const validRoles: UserRole[] = ["SUPER_ADMIN", "ADMIN", "DOCTOR", "PATIENT"];
+const loginRedirect = (request: NextRequest, pathname: string) => {
+  const url = new URL("/login", request.url);
+  url.searchParams.set("redirect", pathname);
+  return NextResponse.redirect(url);
+};
 
-
-// This function can be marked `async` if using `await` inside
 export async function proxy(request: NextRequest) {
-    const pathname = request.nextUrl.pathname;
-    const hasTokenRefreshedParam = request.nextUrl.searchParams.has('tokenRefreshed');
+  const pathname = request.nextUrl.pathname;
+  const routerOwner = getRouteOwner(pathname);
+  const isAuth = isAuthRoute(pathname);
 
-    // If coming back after token refresh, remove the param and continue
-    if (hasTokenRefreshedParam) {
-        const url = request.nextUrl.clone();
-        url.searchParams.delete('tokenRefreshed');
-        return NextResponse.redirect(url);
+  // Let the proxy refresh tokens once. Server fetches reuse the resulting
+  // cookie instead of racing to rotate the same refresh token in parallel.
+  if (request.nextUrl.searchParams.has("tokenRefreshed")) {
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("tokenRefreshed");
+    return NextResponse.redirect(url);
+  }
+
+  const refreshResult = await getNewAccessToken();
+  if (refreshResult.tokenRefreshed) {
+    const url = request.nextUrl.clone();
+    url.searchParams.set("tokenRefreshed", "true");
+    return NextResponse.redirect(url);
+  }
+
+  let accessToken = await getCookie("accessToken");
+  const refreshToken = await getCookie("refreshToken");
+  let userRole: UserRole | null = null;
+  const decoded = accessToken ? jwt.decode(accessToken) : null;
+  let decodedToken: JwtPayload | null = decoded && typeof decoded !== "string" ? decoded : null;
+  const expired = Boolean(decodedToken?.exp && decodedToken.exp <= Math.floor(Date.now() / 1000));
+  const invalidRole = Boolean(decodedToken && !validRoles.includes(decodedToken.role as UserRole));
+
+  if (accessToken && decodedToken && validRoles.includes(decodedToken.role as UserRole) && !expired) {
+    userRole = decodedToken.role as UserRole;
+  } else if (accessToken || refreshToken) {
+    if (invalidRole || refreshResult.authRejected || (!refreshToken && accessToken)) {
+      await deleteCookie("accessToken");
+      await deleteCookie("refreshToken");
+      accessToken = null;
+      decodedToken = null;
+    } else if (routerOwner !== null && !isAuth) {
+      // Keep the session cookies if the auth server is temporarily unavailable.
+      // A failed refresh is not proof that the user chose to log out.
+      return NextResponse.json(
+        { success: false, message: "Authentication service is temporarily unavailable. Please retry." },
+        { status: 503, headers: { "Retry-After": "5" } },
+      );
+    } else {
+      // Public pages and the login page must remain available during an auth outage.
+      accessToken = null;
+      decodedToken = null;
+    }
+  }
+
+  const hasSession = Boolean(accessToken && userRole);
+  let passwordChangeCookie = await getCookie("needPasswordChange");
+  if (hasSession && passwordChangeCookie === null) {
+    // Migrate existing sessions once, then avoid another profile API request
+    // on every navigation just to check this account flag.
+    const userInfo = await getUserInfo();
+    if (userInfo.isAuthenticated && userInfo.authSource === "api") {
+      passwordChangeCookie = userInfo.needPasswordChange ? "true" : "false";
+      await setCookie("needPasswordChange", passwordChangeCookie, {
+        secure: process.env.NODE_ENV === "production",
+        httpOnly: true,
+        maxAge: 90 * 24 * 60 * 60,
+        path: "/",
+        sameSite: "lax",
+      });
+    }
+  }
+  const needsPasswordChange = passwordChangeCookie === "true"
+    || Boolean(decodedToken?.needPasswordChange);
+
+  if (hasSession && isAuth) {
+    return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole!), request.url));
+  }
+
+  if (pathname === "/reset-password") {
+    const email = request.nextUrl.searchParams.get("email");
+    const token = request.nextUrl.searchParams.get("token");
+
+    if (hasSession) {
+      if (needsPasswordChange) return NextResponse.next();
+      return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole!), request.url));
     }
 
-    const tokenRefreshResult = await getNewAccessToken();
-
-    // If token was refreshed, redirect to same page to fetch with new token
-    if (tokenRefreshResult?.tokenRefreshed) {
-        const url = request.nextUrl.clone();
-        url.searchParams.set('tokenRefreshed', 'true');
-        return NextResponse.redirect(url);
-    }
-
-    // const accessToken = request.cookies.get("accessToken")?.value || null;
-
-    const accessToken = await getCookie("accessToken") || null;
-
-    let userRole: UserRole | null = null;
-    let currentUserInfo: Awaited<ReturnType<typeof getUserInfo>> | null = null;
-    if (accessToken) {
-        // The API owns the JWT signing key. It confirms this token through /auth/me;
-        // the decoded role below is only a fast structural check.
-        const decodedToken: JwtPayload | string | null = jwt.decode(accessToken);
-
-        if (!decodedToken || typeof decodedToken === "string" || !["SUPER_ADMIN", "ADMIN", "DOCTOR", "PATIENT"].includes(decodedToken.role)) {
-            await deleteCookie("accessToken");
-            await deleteCookie("refreshToken");
-            return NextResponse.redirect(new URL('/login', request.url));
+    if (email && token) {
+      try {
+        const verifiedToken = await verifyResetPasswordToken(token);
+        if (!verifiedToken.success) {
+          return NextResponse.redirect(new URL("/forgot-password?error=expired-link", request.url));
         }
-
-        currentUserInfo = await getUserInfo();
-        if (!currentUserInfo.isAuthenticated) {
-            await deleteCookie("accessToken");
-            await deleteCookie("refreshToken");
-            return NextResponse.redirect(new URL('/login', request.url));
+        if (verifiedToken.payload?.email !== email) {
+          return NextResponse.redirect(new URL("/forgot-password?error=invalid-link", request.url));
         }
-        userRole = currentUserInfo.role;
-    }
-
-    const routerOwner = getRouteOwner(pathname);
-    //path = /doctor/appointments => "DOCTOR"
-    //path = /my-profile => "COMMON"
-    //path = /login => null
-
-    const isAuth = isAuthRoute(pathname)
-
-    // Rule 1 : User is logged in and trying to access auth route. Redirect to default dashboard
-    if (accessToken && isAuth) {
-        return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole as UserRole), request.url))
-    }
-
-    // Rule 2: Handle /reset-password route BEFORE checking authentication
-    // This route has two valid cases:
-    // 1. User coming from email reset link (has email + token in query params)
-    // 2. Authenticated user with needPasswordChange=true
-    if (pathname === "/reset-password") {
-        const email = request.nextUrl.searchParams.get("email");
-        const token = request.nextUrl.searchParams.get("token");
-
-        // Case 1: User has needPasswordChange (newly created admin/doctor)
-        if (accessToken) {
-            const userInfo = currentUserInfo;
-            if (userInfo?.needPasswordChange) {
-                return NextResponse.next();
-            }
-
-            // User doesn't need password change and no valid token, redirect to dashboard
-            return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole as UserRole), request.url));
-        }
-
-        // Case 2: Coming from email reset link (has email and token)
-        if (email && token) {
-            try {
-                // Verify the token
-                const verifiedToken = await verifyResetPasswordToken(token);
-
-                if (!verifiedToken.success) {
-                    return NextResponse.redirect(new URL('/forgot-password?error=expired-link', request.url));
-                }
-
-                // Verify email matches token
-                if (verifiedToken.success && verifiedToken.payload!.email !== email) {
-                    return NextResponse.redirect(new URL('/forgot-password?error=invalid-link', request.url));
-                }
-
-                // Token and email are valid, allow access without authentication
-                return NextResponse.next();
-            } catch {
-                // Token is invalid or expired
-                return NextResponse.redirect(new URL('/forgot-password?error=expired-link', request.url));
-            }
-        }
-
-
-
-        // No access token and no valid reset token, redirect to login
-        const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("redirect", pathname);
-        return NextResponse.redirect(loginUrl);
-    }
-
-
-
-    // Rule 3 : User is trying to access open public route
-    if (routerOwner === null) {
         return NextResponse.next();
+      } catch {
+        return NextResponse.redirect(new URL("/forgot-password?error=expired-link", request.url));
+      }
     }
 
-    // Rule 1 & 2 for open public routes and auth routes
+    return loginRedirect(request, pathname);
+  }
 
-    if (!accessToken) {
-        const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("redirect", pathname);
-        return NextResponse.redirect(loginUrl);
+  if (routerOwner === null) return NextResponse.next();
+  if (!hasSession) return loginRedirect(request, pathname);
+
+  if (needsPasswordChange) {
+    const resetUrl = new URL("/reset-password", request.url);
+    resetUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(resetUrl);
+  }
+
+  if (routerOwner === "COMMON") return NextResponse.next();
+  if (routerOwner === "ADMIN" || routerOwner === "DOCTOR" || routerOwner === "PATIENT") {
+    if (userRole !== routerOwner && !(routerOwner === "ADMIN" && userRole === "SUPER_ADMIN")) {
+      return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole!), request.url));
     }
+  }
 
-    // Rule 4 : User need password change
-
-    if (accessToken) {
-        const userInfo = currentUserInfo;
-        if (userInfo?.needPasswordChange) {
-            if (pathname !== "/reset-password") {
-                const resetPasswordUrl = new URL("/reset-password", request.url);
-                resetPasswordUrl.searchParams.set("redirect", pathname);
-                return NextResponse.redirect(resetPasswordUrl);
-            }
-            return NextResponse.next();
-        }
-
-        if (userInfo && !userInfo.needPasswordChange && pathname === '/reset-password') {
-            return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole as UserRole), request.url));
-        }
-    }
-
-    // Rule 5 : User is trying to access common protected route
-    if (routerOwner === "COMMON") {
-        return NextResponse.next();
-    }
-
-    // Rule 6 : User is trying to access role based protected route
-    if (routerOwner === "ADMIN" || routerOwner === "DOCTOR" || routerOwner === "PATIENT") {
-        if (userRole !== routerOwner && !(routerOwner === "ADMIN" && userRole === "SUPER_ADMIN")) {
-            return NextResponse.redirect(new URL(getDefaultDashboardRoute(userRole as UserRole), request.url))
-        }
-    }
-
-    return NextResponse.next();
+  return NextResponse.next();
 }
-
-
 
 export const config = {
-    matcher: [
-        /*
-         * Match all request paths except for the ones starting with:
-         * - api (API routes)
-         * - _next/static (static files)
-         * - _next/image (image optimization files)
-         * - favicon.ico, sitemap.xml, robots.txt (metadata files)
-         */
-        '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.well-known).*)',
-    ],
-}
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.well-known).*)",
+  ],
+};

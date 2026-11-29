@@ -145,6 +145,9 @@ export async function resetPassword(_prevState: any, formData: FormData) {
 
         if (result.success) {
             revalidateTag("user-info", { expire: 0 });
+            await deleteCookie("accessToken");
+            await deleteCookie("refreshToken");
+            await deleteCookie("needPasswordChange");
         }
 
         return {
@@ -171,6 +174,7 @@ export async function getNewAccessToken() {
         if (!accessToken && !refreshToken) {
             return {
                 tokenRefreshed: false,
+                success: true,
             }
         }
 
@@ -181,6 +185,7 @@ export async function getNewAccessToken() {
             if (verifiedToken.success) {
                 return {
                     tokenRefreshed: false,
+                    success: true,
                 }
             }
         }
@@ -189,6 +194,8 @@ export async function getNewAccessToken() {
         if (!refreshToken) {
             return {
                 tokenRefreshed: false,
+                success: false,
+                authRejected: Boolean(accessToken),
             }
         }
 
@@ -200,7 +207,7 @@ export async function getNewAccessToken() {
         let accessTokenObject: null | any = null;
         let refreshTokenObject: null | any = null;
 
-        // API Call - serverFetch will skip getNewAccessToken for /auth/refresh-token endpoint
+        // The refresh endpoint receives only the refresh cookie.
         const response = await serverFetch.post("/auth/refresh-token", {
             headers: {
                 Cookie: `refreshToken=${refreshToken}`,
@@ -208,34 +215,37 @@ export async function getNewAccessToken() {
         });
 
         const result = await response.json();
+        const responseCode = String(result?.code || result?.errorCode || "").toUpperCase();
+        const authRejected = response.status === 401 || response.status === 403
+            || result?.statusCode === 401 || result?.statusCode === 403
+            || ["UNAUTHORIZED", "UNAUTHENTICATED", "INVALID_REFRESH_TOKEN", "REFRESH_TOKEN_EXPIRED"].includes(responseCode)
+            || /refresh token.*(invalid|expired|revoked)/i.test(String(result?.message || ""));
 
+        if (!response.ok || !result?.success) {
+            return {
+                tokenRefreshed: false,
+                success: false,
+                authRejected,
+                message: result?.message || "Token refresh failed",
+            };
+        }
 
         const setCookieHeaders = response.headers.getSetCookie();
+        setCookieHeaders.forEach((cookie: string) => {
+            const parsedCookie = parse(cookie);
+            if (parsedCookie.accessToken) accessTokenObject = parsedCookie;
+            if (parsedCookie.refreshToken) refreshTokenObject = parsedCookie;
+        });
 
-        if (setCookieHeaders && setCookieHeaders.length > 0) {
-            setCookieHeaders.forEach((cookie: string) => {
-                const parsedCookie = parse(cookie);
-
-                if (parsedCookie['accessToken']) {
-                    accessTokenObject = parsedCookie;
-                }
-                if (parsedCookie['refreshToken']) {
-                    refreshTokenObject = parsedCookie;
-                }
-            })
-        } else {
-            throw new Error("No Set-Cookie header found");
+        if (!accessTokenObject?.accessToken) {
+            return {
+                tokenRefreshed: false,
+                success: false,
+                authRejected: false,
+                message: "Refresh response did not include an access token",
+            };
         }
 
-        if (!accessTokenObject) {
-            throw new Error("Tokens not found in cookies");
-        }
-
-        if (!refreshTokenObject) {
-            throw new Error("Tokens not found in cookies");
-        }
-
-        await deleteCookie("accessToken");
         await setCookie("accessToken", accessTokenObject.accessToken, {
             secure: process.env.NODE_ENV === "production",
             httpOnly: true,
@@ -244,17 +254,16 @@ export async function getNewAccessToken() {
             sameSite: "lax",
         });
 
-        await deleteCookie("refreshToken");
-        await setCookie("refreshToken", refreshTokenObject.refreshToken, {
-            secure: process.env.NODE_ENV === "production",
-            httpOnly: true,
-            maxAge: parseInt(refreshTokenObject['Max-Age']) || 90 * 24 * 60 * 60,
-            path: refreshTokenObject.Path || "/",
-            sameSite: "lax",
-        });
-
-        if (!result.success) {
-            throw new Error(result.message || "Token refresh failed");
+        // Some backends rotate both tokens; others only issue a new access
+        // token. Keep the existing refresh cookie when the API does not rotate it.
+        if (refreshTokenObject?.refreshToken) {
+            await setCookie("refreshToken", refreshTokenObject.refreshToken, {
+                secure: process.env.NODE_ENV === "production",
+                httpOnly: true,
+                maxAge: parseInt(refreshTokenObject['Max-Age']) || 90 * 24 * 60 * 60,
+                path: refreshTokenObject.Path || "/",
+                sameSite: "lax",
+            });
         }
 
 
@@ -269,6 +278,7 @@ export async function getNewAccessToken() {
         return {
             tokenRefreshed: false,
             success: false,
+            authRejected: false,
             message: error?.message || "Something went wrong",
         };
     }

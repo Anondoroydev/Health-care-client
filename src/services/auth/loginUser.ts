@@ -93,6 +93,14 @@ export const loginUser = async (_currentState: any, formData: any): Promise<any>
             throw new Error(result.message || "Login failed");
         }
 
+        await setCookie("needPasswordChange", result.data?.needPasswordChange ? "true" : "false", {
+            secure: process.env.NODE_ENV === "production",
+            httpOnly: true,
+            maxAge: 90 * 24 * 60 * 60,
+            path: "/",
+            sameSite: "lax",
+        });
+
         if (redirectTo && result.data.needPasswordChange) {
             const requestedPath = redirectTo.toString();
             if (isValidRedirectForRole(requestedPath, userRole)) {

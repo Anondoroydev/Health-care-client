@@ -1,5 +1,4 @@
 import "server-only";
-import { getNewAccessToken } from "@/services/auth/auth.service";
 import { getCookie } from "@/services/auth/tokenHandlers";
 
 const getBackendApiUrl = () => {
@@ -33,12 +32,8 @@ const getBackendApiUrl = () => {
 // /auth/login
 const serverFetchHelper = async (endpoint: string, options: RequestInit): Promise<Response> => {
     const { headers, ...restOptions } = options;
-    //to stop recursion loop
-    if (endpoint !== "/auth/refresh-token") {
-        await getNewAccessToken();
-    }
-
-    // A refresh may have rotated the access token, so read cookies afterward.
+    // The proxy refreshes tokens once per incoming request. Rechecking here
+    // caused concurrent dashboard API calls to race refresh-token rotation.
     const accessToken = await getCookie("accessToken");
     const requestHeaders = new Headers(headers);
     if (!requestHeaders.has("cookie") && accessToken) {
