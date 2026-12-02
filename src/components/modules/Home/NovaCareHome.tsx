@@ -2,7 +2,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ISpecialty } from "@/types/specialities.interface";
-import { ArrowRight, CalendarDays, HeartPulse, Hospital, Search, ShieldCheck, Stethoscope, UserRound, Video } from "lucide-react";
+import cardiologistImage from "@/assets/images/doctor-cardiologist.jpg";
+import neurologistImage from "@/assets/images/doctor-neurologist.jpg";
+import orthopedicImage from "@/assets/images/doctor-orthopedic.jpg";
+import heroDoctorImage from "@/assets/images/hero-doctor.jpg";
+import Image from "next/image";
+import { ArrowRight, CalendarDays, HeartPulse, Hospital, Search, ShieldCheck, Stethoscope, UserRound, Video, Activity, Clock3, PhoneCall, MapPin, Mail } from "lucide-react";
 import Link from "next/link";
 
 export interface NovaCareHomeData {
@@ -37,7 +42,7 @@ function DoctorIllustration() {
 
 function TelehealthPreview() {
   return (
-    <Card id="telehealth" className="scroll-mt-24 overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-sm">
+    <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-sm">
       <CardContent className="flex h-full min-h-[150px] items-center gap-3 p-4 sm:p-5">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Video className="h-4 w-4" /></span><Badge className="border-0 bg-amber-50 text-[10px] text-amber-700 hover:bg-amber-50">Preview</Badge></div>
@@ -63,7 +68,7 @@ function TrustStats({ doctorCount, specialties }: NovaCareHomeData) {
   ];
 
   return (
-    <Card id="about" className="scroll-mt-24 rounded-2xl border-slate-200/80 bg-white shadow-sm">
+    <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-bold text-slate-900">Trusted Care Network</h2><p className="mt-1 text-xs text-slate-500">A connected care experience for every patient.</p></div><Hospital className="mt-1 h-5 w-5 shrink-0 text-emerald-600" /></div>
         <div className="mt-5 grid grid-cols-3 gap-2">
@@ -80,6 +85,15 @@ function TrustStats({ doctorCount, specialties }: NovaCareHomeData) {
 
 export default function NovaCareHome({ specialties, doctorCount }: NovaCareHomeData) {
   const featuredSpecialty = specialties[0];
+  const specialistCards = specialties.length >= 4
+    ? specialties.slice(0, 4)
+    : [
+        ...specialties,
+        { id: "general-medicine", title: "General Medicine" },
+        { id: "cardiology", title: "Cardiology" },
+        { id: "neurology", title: "Neurology" },
+        { id: "orthopedics", title: "Orthopedics" },
+      ].slice(0, 4);
   return (
     <main className="min-h-[calc(100vh-68px)] bg-[#EEF2F6] px-4 py-4 sm:px-6 sm:py-6">
       <div className="mx-auto max-w-[1320px]">
@@ -119,30 +133,47 @@ export default function NovaCareHome({ specialties, doctorCount }: NovaCareHomeD
           </div>
         </section>
 
-        <section id="services" aria-label="NovaCare services" className="mt-4 grid scroll-mt-24 gap-4 md:grid-cols-3">
-          <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm transition-shadow hover:shadow-md">
-            <CardContent className="flex h-full min-h-[174px] flex-col p-5">
-              <div className="flex items-start justify-between gap-3"><div><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><UserRound className="h-5 w-5" /></span><h2 className="mt-3 text-lg font-bold leading-tight text-slate-900">Primary Care &amp;<br />Family Medicine</h2></div><span className="rounded-xl bg-emerald-50 p-2 text-emerald-700"><Stethoscope className="h-4 w-4" /></span></div>
-              <p className="mt-2 text-xs leading-4 text-slate-500">Start with a trusted doctor for everyday health needs.</p>
-              <Link href="/consultation" className="mt-auto flex items-center gap-1.5 pt-4 text-xs font-semibold text-slate-700 hover:text-emerald-700">Book an appointment<ArrowRight className="h-3.5 w-3.5" /></Link>
-            </CardContent>
-          </Card>
+        <section id="specialists" aria-labelledby="specialists-heading" className="scroll-mt-24 py-14 sm:py-20">
+          <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Find your expert</p><h2 id="specialists-heading" className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Specialists who listen</h2></div>
+            <Button asChild variant="outline" className="w-fit rounded-full border-slate-300 bg-white"><Link href="/consultation">View all specialists<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {specialistCards.map((specialty, index) => {
+              const doctorImages = [cardiologistImage, neurologistImage, orthopedicImage, heroDoctorImage];
+              return (
+                <Link key={specialty.id} href={`/consultation?specialties=${encodeURIComponent(specialty.title)}`} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg">
+                  <div className="relative h-44 overflow-hidden bg-slate-100"><Image src={doctorImages[index % doctorImages.length]} alt={`${specialty.title} specialist`} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" /></div>
+                  <div className="p-5"><div className="flex items-center justify-between"><h3 className="text-lg font-bold text-slate-900">{specialty.title}</h3><span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><ArrowRight className="h-4 w-4" /></span></div><p className="mt-2 text-sm leading-6 text-slate-500">Appointments, follow-ups and clear treatment plans with experienced specialists.</p><span className="mt-4 block text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">Available for booking</span></div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
 
-          <Card id="specialists" className="scroll-mt-24 rounded-2xl border-slate-200/80 bg-white shadow-sm transition-shadow hover:shadow-md">
-            <CardContent className="flex h-full min-h-[174px] flex-col p-5">
-              <div className="flex items-start justify-between gap-3"><div><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><HeartPulse className="h-5 w-5" /></span><h2 className="mt-3 text-lg font-bold leading-tight text-slate-900">{featuredSpecialty?.title || "Specialist Care"}<br />&amp; More</h2></div><span className="rounded-xl bg-teal-50 p-2 text-teal-700"><HeartPulse className="h-4 w-4" /></span></div>
-              <p className="mt-2 text-xs leading-4 text-slate-500">Browse specialties and choose care that fits your needs.</p>
-              <Link href={featuredSpecialty ? `/consultation?specialties=${encodeURIComponent(featuredSpecialty.title)}` : "/consultation"} className="mt-auto flex items-center gap-1.5 pt-4 text-xs font-semibold text-slate-700 hover:text-emerald-700">Explore specialists<ArrowRight className="h-3.5 w-3.5" /></Link>
-            </CardContent>
-          </Card>
+        <section id="services" aria-labelledby="services-heading" className="scroll-mt-24 rounded-3xl bg-[#112A2E] px-5 py-10 text-white sm:px-8 sm:py-14">
+          <div className="grid gap-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-start">
+            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">Care made simple</p><h2 id="services-heading" className="mt-2 text-3xl font-bold tracking-tight">Healthcare services</h2><p className="mt-4 max-w-md text-sm leading-6 text-slate-300">Choose the support you need, from preventive care to specialist treatment and remote consultation.</p></div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[{ icon: Stethoscope, number: "01", title: "Primary Care", text: "Routine checkups, preventive screening and ongoing family care." }, { icon: HeartPulse, number: "02", title: "Specialist Care", text: "Cardiology, neurology, orthopedics and multidisciplinary treatment." }, { icon: Activity, number: "03", title: "Health Monitoring", text: "Prescriptions, medical history and follow-up care in one place." }].map(({ icon: Icon, number, title, text }) => (
+                <article key={title} className="rounded-2xl border border-white/10 bg-white/[0.06] p-5"><div className="flex items-center justify-between"><Icon className="h-6 w-6 text-emerald-300" /><span className="text-xs font-bold text-slate-400">{number}</span></div><h3 className="mt-5 font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{text}</p></article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-          <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm transition-shadow hover:shadow-md">
-            <CardContent className="flex h-full min-h-[174px] flex-col p-5">
-              <div className="flex items-start justify-between gap-3"><div><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700"><Video className="h-5 w-5" /></span><h2 className="mt-3 text-lg font-bold leading-tight text-slate-900">Online Care &amp;<br />Urgent Support</h2></div><span className="rounded-xl bg-cyan-50 p-2 text-cyan-700"><CalendarDays className="h-4 w-4" /></span></div>
-              <p className="mt-2 text-xs leading-4 text-slate-500">Explore available appointments with doctors in our network.</p>
-              <Link href="/consultation" className="mt-auto flex items-center gap-1.5 pt-4 text-xs font-semibold text-slate-700 hover:text-emerald-700">Connect with a doctor<ArrowRight className="h-3.5 w-3.5" /></Link>
-            </CardContent>
-          </Card>
+        <section id="telehealth" aria-labelledby="telehealth-heading" className="scroll-mt-24 py-16 sm:py-20">
+          <div className="grid items-center gap-8 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 lg:grid-cols-2">
+            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">From anywhere</p><h2 id="telehealth-heading" className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Care without the commute</h2><p className="mt-4 max-w-lg text-sm leading-6 text-slate-600">Meet a trusted doctor online, discuss symptoms, receive guidance, and manage follow-ups in one connected experience.</p><div className="mt-6 grid gap-3 sm:grid-cols-2">{["Secure video visits", "Easy appointment booking", "Digital prescriptions", "Follow-up support"].map((item) => <div key={item} className="flex items-center gap-2 text-sm font-medium text-slate-700"><ShieldCheck className="h-4 w-4 text-emerald-600" />{item}</div>)}</div><Button asChild className="mt-7 rounded-full bg-emerald-500 px-6 text-white hover:bg-emerald-600"><Link href="/consultation">Start a consultation<Video className="ml-2 h-4 w-4" /></Link></Button></div>
+            <div className="relative min-h-[340px] overflow-hidden rounded-2xl bg-slate-900 p-6"><Image src={heroDoctorImage} alt="Doctor preparing for an online consultation" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover opacity-55" /><div className="absolute inset-0 bg-gradient-to-t from-[#112A2E] via-transparent to-transparent" /><div className="absolute inset-x-6 bottom-6 rounded-2xl border border-white/15 bg-[#112A2E]/90 p-4 backdrop-blur"><div className="flex items-center justify-between gap-4"><div><p className="text-sm font-bold text-white">Next available</p><p className="mt-1 text-xs text-slate-300">Today, 2:30 PM</p></div><div className="flex -space-x-2"><span className="h-9 w-9 rounded-full border-2 border-[#112A2E] bg-emerald-400" /><span className="h-9 w-9 rounded-full border-2 border-[#112A2E] bg-cyan-300" /><span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#112A2E] bg-white text-xs font-bold text-slate-700">+8</span></div></div></div></div>
+          </div>
+        </section>
+
+        <section id="about" aria-labelledby="about-heading" className="scroll-mt-24 pb-16">
+          <div className="grid gap-8 border-t border-slate-200 py-12 lg:grid-cols-[1fr_1.4fr]">
+            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">About NovaCare</p><h2 id="about-heading" className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Connected care, built around you</h2></div>
+            <div className="grid gap-4 sm:grid-cols-3">{[{ icon: ShieldCheck, value: "Trusted", text: "Verified care professionals and clear clinical standards." }, { icon: Clock3, value: "Flexible", text: "Find available appointments that fit your daily schedule." }, { icon: HeartPulse, value: "Personal", text: "Continuous support from first visit to follow-up care." }].map(({ icon: Icon, value, text }) => <div key={value} className="rounded-2xl bg-white p-5 shadow-sm"><Icon className="h-5 w-5 text-emerald-600" /><p className="mt-4 font-bold text-slate-900">{value}</p><p className="mt-1 text-sm leading-6 text-slate-500">{text}</p></div>)}</div>
+          </div>
         </section>
       </div>
     </main>
