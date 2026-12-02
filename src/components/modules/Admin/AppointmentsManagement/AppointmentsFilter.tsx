@@ -1,18 +1,12 @@
 "use client";
 
 import ClearFiltersButton from "@/components/shared/ClearFiltersButton";
-import RefreshButton from "@/components/shared/RefreshButton";
 import SearchFilter from "@/components/shared/SearchFilter";
 import SelectFilter from "@/components/shared/SelectFilter";
 
 const AppointmentsFilter = () => {
   return (
     <div className="space-y-3">
-      {/* Row 1: Refresh */}
-      <div className="flex items-center gap-3">
-        <RefreshButton />
-      </div>
-
       {/* Row 2: Filter Controls */}
       <div className="flex items-center gap-3">
         {/* Status Filter */}

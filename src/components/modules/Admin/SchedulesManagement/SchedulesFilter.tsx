@@ -1,7 +1,6 @@
 "use client";
 
 import ClearFiltersButton from "@/components/shared/ClearFiltersButton";
-import RefreshButton from "@/components/shared/RefreshButton";
 import { Input } from "@/components/ui/input";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -83,8 +82,6 @@ const SchedulesFilter = () => {
             disabled={isPending}
           />
         </div>
-
-        <RefreshButton />
 
         {/* Clear Filters */}
         <ClearFiltersButton />

@@ -3,18 +3,17 @@
 import ManagementPageHeader from "@/components/shared/ManagementPageHeader";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import ScheduleFormDialog from "./ScheduleFormDialog";
+import { Button } from "@/components/ui/button";
 
 const SchedulesManagementHeader = () => {
   const router = useRouter();
-  const [, startTransition] = useTransition();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleSuccess = () => {
-    startTransition(() => {
-      router.refresh();
-    });
+    router.refresh();
+    window.requestAnimationFrame(() => router.refresh());
   };
 
   //force remount to reset state of form
@@ -41,12 +40,13 @@ const SchedulesManagementHeader = () => {
       <ManagementPageHeader
         title="Schedules Management"
         description="Create and manage appointment schedules"
-        action={{
-          label: "Create Schedule",
-          icon: Plus,
-          onClick: handleOpenDialog,
-        }}
-      />
+      >
+        <div className="ml-auto flex items-center gap-2">
+          <Button type="button" onClick={handleOpenDialog}>
+            <Plus className="mr-2 h-4 w-4" />Create Schedule
+          </Button>
+        </div>
+      </ManagementPageHeader>
     </>
   );
 };

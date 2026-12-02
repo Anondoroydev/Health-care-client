@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { revalidate } from "@/lib/revalidate";
+import { reconcilePayment } from "@/services/payment/payment.service";
 import { CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,8 +13,13 @@ const PaymentSuccessContent = () => {
   const [countdown, setCountdown] = useState(5);
 
   useEffect(() => {
-    // Get return URL from session storage only on client
-    revalidate("my-appointments");
+    // Reconcile Stripe payment in case the local webhook is delayed or unavailable
+    const sessionId = new URLSearchParams(window.location.search).get("session_id");
+    if (sessionId) {
+      reconcilePayment(sessionId).finally(() => revalidate("my-appointments"));
+    } else {
+      revalidate("my-appointments");
+    }
     const storedUrl =
       sessionStorage.getItem("paymentReturnUrl") ||
       "/dashboard/my-appointments";

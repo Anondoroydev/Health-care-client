@@ -5,7 +5,7 @@ import { IAppointment } from "@/types/appointments.interface";
 import { Suspense } from "react";
 
 async function AppointmentsContent() {
-  const response = await getMyAppointments();
+  const response = await getMyAppointments("limit=100&sortBy=createdAt&sortOrder=desc");
   const appointments: IAppointment[] = response?.data || [];
 
   return <DoctorAppointmentsTable appointments={appointments} />;

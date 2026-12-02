@@ -33,9 +33,13 @@ export async function createSpeciality(_prevState: any, formData: FormData) {
         }
     }
 
+    const { icon, ...specialtyData } = validatedPayload.data;
     const newFormData = new FormData()
-    newFormData.append("data", JSON.stringify(validatedPayload.data))
-    newFormData.append("file", formData.get("file") as Blob)
+    newFormData.append("data", JSON.stringify(specialtyData))
+
+    if (icon instanceof File && icon.size > 0) {
+        newFormData.append("file", icon)
+    }
 
     try {
         const response = await serverFetch.post("/specialties", {

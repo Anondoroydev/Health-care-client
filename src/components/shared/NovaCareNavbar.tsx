@@ -4,7 +4,7 @@ import type { UserInfo } from "@/types/user.interface";
 import { HeartPulse, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 interface NovaCareNavbarProps {
@@ -14,50 +14,19 @@ interface NovaCareNavbarProps {
 }
 
 const navLinks = [
-  { label: "Home", section: "home" },
-  { label: "Specialists", section: "specialists" },
-  { label: "Services", section: "services" },
-  { label: "Telehealth", section: "telehealth" },
-  { label: "About", section: "about" },
-  { label: "Contact", section: "contact" },
+  { label: "Home", href: "/" },
+  { label: "Specialists", href: "/specialists" },
+  { label: "Services", href: "/services" },
+  { label: "Telehealth", href: "/telehealth" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function NovaCareNavbar({ isAuthenticated, dashboardRoute, userInfo }: NovaCareNavbarProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
-  const sectionHref = (section: string) => pathname === "/" ? `#${section}` : `/#${section}`;
   const loginHref = isAuthenticated ? dashboardRoute : "/login";
   const loginLabel = isAuthenticated ? "Dashboard" : "Login";
-
-  useEffect(() => {
-    if (pathname !== "/") {
-      setActiveSection("");
-      return;
-    }
-
-    const syncHash = () => setActiveSection(window.location.hash.slice(1) || "home");
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-
-    const sectionIds = navLinks.map((link) => link.section);
-    const sections = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter((section): section is HTMLElement => section !== null);
-
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]?.target.id) setActiveSection(visible[0].target.id);
-    }, { rootMargin: "-84px 0px -62% 0px", threshold: 0 });
-
-    sections.forEach((section) => observer.observe(section));
-    return () => {
-      window.removeEventListener("hashchange", syncHash);
-      observer.disconnect();
-    };
-  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#112A2E] text-white shadow-sm">
@@ -69,12 +38,11 @@ export default function NovaCareNavbar({ isAuthenticated, dashboardRoute, userIn
 
         <nav aria-label="Main navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex">
           {navLinks.map((link) => {
-            const active = pathname === "/" && link.section === activeSection;
-            const href = link.section === "home" ? "/" : sectionHref(link.section);
-            return <a key={link.section} href={href} aria-current={active ? "location" : undefined} className={`relative whitespace-nowrap px-3 py-6 text-[13px] font-medium transition-colors ${active ? "text-white" : "text-slate-300 hover:text-white"}`}>
+            const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+            return <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined} className={`relative whitespace-nowrap px-3 py-6 text-[13px] font-medium transition-colors ${active ? "text-white" : "text-slate-300 hover:text-white"}`}>
               {link.label}
               {active && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#10B981]" />}
-            </a>;
+            </Link>;
           })}
         </nav>
 
@@ -91,8 +59,8 @@ export default function NovaCareNavbar({ isAuthenticated, dashboardRoute, userIn
       {menuOpen && <div className="border-t border-white/10 bg-[#112A2E] px-4 pb-4 pt-2 lg:hidden">
         <nav aria-label="Mobile main navigation" className="flex flex-col">
           {navLinks.map((link) => {
-            const active = pathname === "/" && link.section === activeSection;
-            return <a key={link.section} href={link.section === "home" ? "/" : sectionHref(link.section)} onClick={() => setMenuOpen(false)} aria-current={active ? "location" : undefined} className={`rounded-lg px-3 py-2.5 text-sm font-medium ${active ? "bg-emerald-500/15 text-emerald-200" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>{link.label}</a>;
+            const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+            return <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined} className={`rounded-lg px-3 py-2.5 text-sm font-medium ${active ? "bg-emerald-500/15 text-emerald-200" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>{link.label}</Link>;
           })}
         </nav>
         <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">

@@ -68,6 +68,7 @@ const ScheduleFormDialog = ({
                 id="startDate"
                 name="startDate"
                 type="date"
+                min={new Date().toISOString().slice(0, 10)}
                 defaultValue={state?.formData?.startDate || ""}
               />
               <InputFieldError field="startDate" state={state} />
@@ -80,6 +81,7 @@ const ScheduleFormDialog = ({
                 id="endDate"
                 name="endDate"
                 type="date"
+                min={new Date().toISOString().slice(0, 10)}
                 defaultValue={state?.formData?.endDate || ""}
               />
               <InputFieldError field="endDate" state={state} />

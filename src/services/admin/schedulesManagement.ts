@@ -62,11 +62,21 @@ export async function createSchedule(_prevState: any, formData: FormData) {
             body: JSON.stringify(validation.data),
         });
 
-        const result = await response.json();
-        if (result.success) {
-            revalidateTag('schedules-list', { expire: 0 });
-            revalidateTag('schedules-page-1', { expire: 0 });
+        const result = await response.json().catch(() => ({
+            success: false,
+            message: "Schedule server returned an invalid response",
+        }));
+
+        if (!response.ok || !result.success) {
+            return {
+                success: false,
+                message: result.message || `Failed to create schedule (${response.status})`,
+                formData: validationPayload,
+            };
         }
+
+        revalidateTag('schedules-list', { expire: 0 });
+        revalidateTag('schedules-page-1', { expire: 0 });
         return result;
     } catch (error: any) {
         console.error("Create schedule error:", error);

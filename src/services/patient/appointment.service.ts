@@ -69,9 +69,9 @@ export async function getMyAppointments(queryString?: string) {
     try {
         const response = await serverFetch.get(
             `/appointment/my-appointment${queryString ? `?${queryString}` : "?sortBy=createdAt&sortOrder=desc"}`, {
+            cache: "no-store",
             next: {
                 tags: ["my-appointments"],
-                revalidate: 120,
             },
         }
         );

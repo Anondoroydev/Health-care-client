@@ -12,9 +12,9 @@ export default function PublicFooter() {
         <div>
           <h2 className="text-sm font-semibold">Explore</h2>
           <nav className="mt-3 flex flex-col gap-2 text-sm text-slate-300">
-            <Link href="/#specialists" className="hover:text-white">Specialists</Link>
-            <Link href="/#services" className="hover:text-white">Services</Link>
-            <Link href="/#telehealth" className="hover:text-white">Telehealth</Link>
+            <Link href="/specialists" className="hover:text-white">Specialists</Link>
+            <Link href="/services" className="hover:text-white">Services</Link>
+            <Link href="/telehealth" className="hover:text-white">Telehealth</Link>
           </nav>
         </div>
         <div>
@@ -22,7 +22,7 @@ export default function PublicFooter() {
           <nav className="mt-3 flex flex-col gap-2 text-sm text-slate-300">
             <Link href="/login" className="hover:text-white">Login</Link>
             <Link href="/consultation" className="hover:text-white">Book an appointment</Link>
-            <Link href="/#about" className="hover:text-white">About NovaCare</Link>
+            <Link href="/about" className="hover:text-white">About NovaCare</Link>
           </nav>
         </div>
         <address className="not-italic">

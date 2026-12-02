@@ -32,7 +32,7 @@ export interface IAppointment {
     updatedAt: string;
     prescription?: IPrescription;
     review?: IReview;
-    // payment?: IPayment;
+    payment?: IPayment;
 }
 
 export interface IPayment {
